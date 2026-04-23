@@ -1,29 +1,32 @@
 package model;
 
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.geom.RoundRectangle2D;
 
-/*
- * Íê³ÉµÄ¹¦ÄÜ£ºÌí¼ÓÖØ¿ªÒ»¾Ö
- * */
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 
 public class SnakeFrame extends Frame{
-	//·½¸ñµÄ¿í¶ÈºÍ³¤¶È
-	public static final int BLOCK_WIDTH = 15 ;
-	public static final int BLOCK_HEIGHT = 15 ;
-	//½çÃæµÄ·½¸ñµÄĞĞÊıºÍÁĞÊı
-	public static final int ROW = 40;
-	public static final int COL = 40;
+	public static final int BLOCK_WIDTH = 12;
+	public static final int BLOCK_HEIGHT = 12;
+	public static final int ROW = 60;
+	public static final int COL = 60;
 	
-	//µÃ·Ö
 	private int score = 0;
-	
 	
 	public int getScore() {
 		return score;
@@ -32,7 +35,7 @@ public class SnakeFrame extends Frame{
 	public void setScore(int score) {
 		this.score = score;
 	}
-	//»­Í¼µÄÏß³Ì¶ÔÏó
+	
 	private MyPaintThread paintThread = new MyPaintThread();
 
 	private Image offScreenImage = null;
@@ -43,6 +46,12 @@ public class SnakeFrame extends Frame{
 	
 	private static SnakeFrame sf =null;
 	
+	private boolean isReady = true;
+	private boolean isStarted = false;
+	
+	private JButton startButton;
+	private JButton pauseButton;
+	
 	public static void main(String[] args) {
 		sf = new SnakeFrame();
 		sf.launch();
@@ -51,9 +60,11 @@ public class SnakeFrame extends Frame{
 	public void launch(){
 		
 		this.setTitle("Snake");
-		this.setSize(ROW*BLOCK_HEIGHT, COL*BLOCK_WIDTH);
+		this.setSize(ROW*BLOCK_HEIGHT + 15, COL*BLOCK_WIDTH + 40);
 		this.setLocation(30, 40);
-		this.setBackground(Color.WHITE);
+		this.setBackground(new Color(34, 139, 34));
+		this.setLayout(null);
+		
 		this.addWindowListener(new WindowAdapter() {
 
 			@Override
@@ -62,94 +73,208 @@ public class SnakeFrame extends Frame{
 			}
 			
 		});
+		
+		startButton = new JButton("å¼€å§‹æ¸¸æˆ");
+		startButton.setBounds((ROW*BLOCK_WIDTH)/2 - 60, (COL*BLOCK_HEIGHT)/2 - 20, 120, 40);
+		startButton.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 18));
+		startButton.setBackground(new Color(50, 205, 50));
+		startButton.setForeground(Color.WHITE);
+		startButton.setFocusPainted(false);
+		startButton.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				startGame();
+			}
+		});
+		this.add(startButton);
+		
+		pauseButton = new JButton("æš‚åœ");
+		pauseButton.setBounds(10, 30, 80, 30);
+		pauseButton.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 14));
+		pauseButton.setBackground(new Color(255, 165, 0));
+		pauseButton.setForeground(Color.WHITE);
+		pauseButton.setFocusPainted(false);
+		pauseButton.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				pauseGame();
+			}
+		});
+		pauseButton.setVisible(false);
+		this.add(pauseButton);
+		
 		this.setResizable(false);
 		this.setVisible(true);
 		
-		//Îª½çÃæÌí¼Ó¼àÌıÊÂ¼ş
 		this.addKeyListener(new KeyMonitor());
 		
 		new Thread(paintThread).start();
 	}
 	
+	private void startGame() {
+		isReady = false;
+		isStarted = true;
+		startButton.setVisible(false);
+		pauseButton.setVisible(true);
+		paintThread.recover();
+		this.requestFocus();
+	}
+	
+	private void pauseGame() {
+		if (isStarted && !paintThread.pause) {
+			paintThread.pause();
+			showPauseDialog();
+		}
+	}
+	
+	private void showPauseDialog() {
+		final JDialog dialog = new JDialog(this, "æ¸¸æˆæš‚åœ", true);
+		dialog.setSize(300, 180);
+		dialog.setLocationRelativeTo(this);
+		dialog.setLayout(null);
+		dialog.setResizable(false);
+		
+		JLabel label = new JLabel("æ¸¸æˆå·²æš‚åœï¼");
+		label.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 20));
+		label.setForeground(new Color(220, 20, 60));
+		label.setBounds(90, 30, 150, 40);
+		dialog.add(label);
+		
+		JButton continueButton = new JButton("ç»§ç»­æ¸¸æˆ");
+		continueButton.setBounds(90, 90, 120, 40);
+		continueButton.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 16));
+		continueButton.setBackground(new Color(50, 205, 50));
+		continueButton.setForeground(Color.WHITE);
+		continueButton.setFocusPainted(false);
+		continueButton.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				dialog.dispose();
+				paintThread.recover();
+				sf.requestFocus();
+			}
+		});
+		dialog.add(continueButton);
+		
+		dialog.setVisible(true);
+	}
 	
 	private boolean b_gameOver = false;
 
 	public void gameOver(){
 		b_gameOver = true;
+		isStarted = false;
+		pauseButton.setVisible(false);
+		startButton.setText("é‡æ–°å¼€å§‹");
+		startButton.setVisible(true);
 	}
 	
-	/*
-	 * ÖØĞ´update·½·¨
-	 * */
 	@Override
 	public void update(Graphics g) {
 		if(offScreenImage==null){
 			offScreenImage = this.createImage(ROW*BLOCK_HEIGHT, COL*BLOCK_WIDTH);
 		}
 		Graphics offg = offScreenImage.getGraphics();
-		//ÏÈ½«ÄÚÈİ»­ÔÚĞéÄâ»­²¼ÉÏ
 		paint(offg);
-		//È»ºó½«ĞéÄâ»­²¼ÉÏµÄÄÚÈİÒ»Æğ»­ÔÚ»­²¼ÉÏ
 		g.drawImage(offScreenImage, 0, 0, null);
 		
+		if (isReady) {
+			drawReadyScreen(offg);
+			g.drawImage(offScreenImage, 0, 0, null);
+			return;
+		}
+		
 		if(b_gameOver){
-			g.drawString("ÓÎÏ·½áÊø£¡£¡£¡", ROW/2*BLOCK_HEIGHT, COL/2*BLOCK_WIDTH);
+			Color c = g.getColor();
+			g.setColor(new Color(220, 20, 60));
+			g.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 30));
+			g.drawString("æ¸¸æˆç»“æŸï¼", ROW/2*BLOCK_HEIGHT - 90, COL/2*BLOCK_WIDTH);
+			g.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 18));
+			g.drawString("æœ€ç»ˆå¾—åˆ†: " + score, ROW/2*BLOCK_HEIGHT - 60, COL/2*BLOCK_WIDTH + 40);
+			g.setColor(c);
 			paintThread.dead();
 		}
 		
 		snake.draw(g);
 		boolean b_Success=snake.eatEgg(egg);
-		//³ÔÒ»¸ö¼Ó5·Ö
 		if(b_Success){
 			score+=5;
 		}
 		egg.draw(g);
 		displaySomeInfor(g);
-		
-		
 	}
-	/*
-	 * º¯Êı¹¦ÄÜ£ºÔÚ½çÃæÉÏÏÔÊ¾Ò»Ğ©ÌáÊ¾ĞÅÏ¢
-	 * */
+	
+	private void drawReadyScreen(Graphics g) {
+		Color c = g.getColor();
+		g.setColor(new Color(0, 100, 0, 200));
+		g.fillRect(0, 0, ROW*BLOCK_WIDTH, COL*BLOCK_HEIGHT);
+		
+		g.setColor(Color.WHITE);
+		g.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 40));
+		g.drawString("è´ªåƒè›‡æ¸¸æˆ", ROW/2*BLOCK_HEIGHT - 120, COL/2*BLOCK_WIDTH - 80);
+		
+		g.setFont(new Font("å¾®è½¯é›…é»‘", Font.PLAIN, 18));
+		g.setColor(new Color(240, 255, 240));
+		g.drawString("ä½¿ç”¨æ–¹å‘é”®æ§åˆ¶è›‡çš„ç§»åŠ¨æ–¹å‘", ROW/2*BLOCK_HEIGHT - 130, COL/2*BLOCK_WIDTH - 20);
+		g.drawString("åƒè›‹å¾—åˆ†ï¼Œé¿å…æ’å¢™å’Œè‡ªå·±", ROW/2*BLOCK_HEIGHT - 110, COL/2*BLOCK_WIDTH + 10);
+		
+		g.setColor(c);
+	}
+	
 	public void displaySomeInfor(Graphics g){
 		Color c = g.getColor();
-		g.setColor(Color.RED);
-		g.drawString("Ê¹ÓÃËµÃ÷:¿Õ¸ñ¼ü---ÔİÍ££¬°´¼üB---ÔİÍ£ºó¿ªÊ¼,F2---ÖØĞÂ¿ªÊ¼", 5*BLOCK_HEIGHT, 3*BLOCK_WIDTH);
-		g.drawString("µÃ·Ö:"+score, 5*BLOCK_HEIGHT, 5*BLOCK_WIDTH);		
+		g.setColor(Color.WHITE);
+		g.setFont(new Font("å¾®è½¯é›…é»‘", Font.BOLD, 16));
+		g.drawString("å¾—åˆ†: " + score, 100, 50);
 		g.setColor(c);
-		
 	}
 
 	@Override
 	public void paint(Graphics g) {
+		Graphics2D g2d = (Graphics2D) g;
+		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		
 		Color c = g.getColor();
-		g.setColor(Color.GRAY);
-		/*
-		 * ½«½çÃæ»­³ÉÓÉROW*COLµÄ·½¸ñ¹¹³É,Á½¸öforÑ­»·¼´¿É½â¾ö
-		 * */
+		
+		g.setColor(new Color(34, 139, 34));
+		g.fillRect(0, 0, ROW*BLOCK_WIDTH, COL*BLOCK_HEIGHT);
+		
+		g.setColor(new Color(46, 139, 87));
 		for(int i = 0;i<ROW;i++){
-			g.drawLine(0, i*BLOCK_HEIGHT, COL*BLOCK_WIDTH,i*BLOCK_HEIGHT );
+			for(int j = 0;j<COL;j++){
+				if((i + j) % 2 == 0){
+					g.fillRect(j*BLOCK_WIDTH, i*BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT);
+				}
+			}
 		}
-		for(int i=0;i<COL;i++){
-			g.drawLine(i*BLOCK_WIDTH, 0 , i*BLOCK_WIDTH ,ROW*BLOCK_HEIGHT);
-		}
+		
+		g.setColor(new Color(139, 69, 19));
+		g.fillRect(0, 0, ROW*BLOCK_WIDTH, BLOCK_HEIGHT * 3);
+		g.fillRect(0, COL*BLOCK_HEIGHT - BLOCK_HEIGHT, ROW*BLOCK_WIDTH, BLOCK_HEIGHT);
+		g.fillRect(0, 0, BLOCK_WIDTH, COL*BLOCK_HEIGHT);
+		g.fillRect(ROW*BLOCK_WIDTH - BLOCK_WIDTH, 0, BLOCK_WIDTH, COL*BLOCK_HEIGHT);
+		
+		g.setColor(new Color(160, 82, 45));
+		g.fillRect(0, 0, ROW*BLOCK_WIDTH, BLOCK_HEIGHT);
+		g.fillRect(0, COL*BLOCK_HEIGHT - BLOCK_HEIGHT, ROW*BLOCK_WIDTH, BLOCK_HEIGHT);
+		g.fillRect(0, 0, BLOCK_WIDTH, COL*BLOCK_HEIGHT);
+		g.fillRect(ROW*BLOCK_WIDTH - BLOCK_WIDTH, 0, BLOCK_WIDTH, COL*BLOCK_HEIGHT);
 		
 		g.setColor(c);
 	}
 	
-	
-	/*
-	 * ÖØ»­Ïß³ÌÀà
-	 * */
 	private class MyPaintThread implements Runnable{
-		//running²»ÄÜ¸Ä±ä£¬¸Ä±äºó´ËÏß³Ì¾Í½áÊøÁË
 		private static final boolean  running = true;
-		private boolean  pause = false;
+		private boolean  pause = true;
 		@Override
 		public void run() {
 			while(running){
-				//Èç¹ûpause Îªtrue £¬ÔòÔİÍ£
 				if(pause){
+					try {
+						Thread.sleep(50);
+					} catch (InterruptedException e) {
+						e.printStackTrace();
+					}
 					continue;
 				}
 				repaint();
@@ -162,34 +287,27 @@ public class SnakeFrame extends Frame{
 			
 		}
 		
-		/*
-		 * º¯Êı¹¦ÄÜ£ºÔİÍ£
-		 * */
 		public void pause(){
 			pause = true;
 		}
-		/*
-		 * ´ÓÔİÍ£ÖĞ»Ö¸´
-		 * */
+		
 		public void recover(){
 			pause = false;
 		}
-		/*
-		 * ÓÎÏ·½áÊø£¬ËÀÍö,Ö»ÄÜÉèÖÃpause Îªtrue£¬²»ÄÜÉèÖÃrunning = false£¬ÕâÑù¾Íµ¼ÖÂÖØ»­µÄÏß³Ì½áÊøÁË;
-		 * ·ñÔò²»ÄÜÖØĞÂ¿ªÊ¼
-		 * */
+		
 		public void dead(){
 			pause = true;
 		}
 		
-		/*
-		 * º¯Êı¹¦ÄÜ£ºÖØĞÂ¿ªÊ¼Ò»¾Ö
-		 * */
 		public void reStart(){
 			sf.b_gameOver = false;
 			this.pause = false;
 			snake = new Snake(sf);
-	
+			sf.score = 0;
+			sf.isReady = false;
+			sf.isStarted = true;
+			sf.startButton.setVisible(false);
+			sf.pauseButton.setVisible(true);
 		}
 		
 	}
@@ -200,12 +318,19 @@ public class SnakeFrame extends Frame{
 		public void keyPressed(KeyEvent e) {
 			int key = e.getKeyCode();
 			if(key == KeyEvent.VK_SPACE){
-				paintThread.pause();
+				if (isStarted && !paintThread.pause) {
+					paintThread.pause();
+					showPauseDialog();
+				}
 			}
-			else if(key == KeyEvent.VK_B){//¿ªÊ¼
-				paintThread.recover();
+			else if(key == KeyEvent.VK_B){
+				if (!isStarted && isReady) {
+					startGame();
+				} else if (paintThread.pause && !b_gameOver) {
+					paintThread.recover();
+				}
 			}
-			else if(key == KeyEvent.VK_F2){//ÔÙ¿ªÒ»¾Ö
+			else if(key == KeyEvent.VK_F2){
 				paintThread.reStart();
 			}
 			else{

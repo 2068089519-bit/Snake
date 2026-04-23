@@ -2,7 +2,9 @@ package model;
 
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 
 public class Snake {
@@ -13,7 +15,7 @@ public class Snake {
 	private Node tail = null;	
 	
 	private SnakeFrame sf;
-	private Node node = new Node(3,4,Direction.D);
+	private Node node = new Node(5,5,Direction.D);
 	
 	private int size = 0;
 	public Snake(SnakeFrame sf) {
@@ -29,27 +31,24 @@ public class Snake {
 			return ;
 		}
 		move();
+		int index = 0;
 		for(Node node = head;node!=null;node = node.next){
-			node.draw(g);
+			node.draw(g, index, size);
+			index++;
 		}	
 	}
-	/*
-	 * 此函数的功能，先在头部添加一个节点，然后删除尾部的节点，这样就完成了移动
-	 * */
+	
 	public void move() {
 		addNodeInHead();
-		//检查是否死忙
 		checkDead();
 		deleteNodeInTail();
 	}
 
 	private void checkDead() {
-		//头结点的边界检查
-		if(head.row<2||head.row>SnakeFrame.ROW||head.col<0||head.col>SnakeFrame.COL){
+		if(head.row<2||head.row>SnakeFrame.ROW-1||head.col<0||head.col>SnakeFrame.COL-1){
 			this.sf.gameOver();
 		}
 		
-		//头结点与其它结点相撞也是死忙
 		for(Node node =head.next;node!=null;node = node.next){
 			if(head.row==node.row&&head.col == node.col){
 				this.sf.gameOver();
@@ -131,13 +130,8 @@ public class Snake {
 	
 	public class Node {
 		
-
-		/*
-		 * 每个节点的位置
-		 * */
 		private int row;
 		private int col;
-		//方向
 		private Direction dir ;
 		
 		private Node pre;
@@ -149,10 +143,88 @@ public class Snake {
 			this.dir = dir;
 		}
 
-		public void draw(Graphics g){
+		public void draw(Graphics g, int index, int totalSize){
+			Graphics2D g2d = (Graphics2D) g;
+			g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			
 			Color c = g.getColor();
-			g.setColor(Color.BLACK);
-			g.fillRect(col*BLOCK_WIDTH, row*BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT);
+			
+			int x = col * BLOCK_WIDTH;
+			int y = row * BLOCK_HEIGHT;
+			int width = BLOCK_WIDTH;
+			int height = BLOCK_HEIGHT;
+			
+			int margin = 1;
+			
+			if (index == 0) {
+				g.setColor(new Color(0, 100, 0));
+				g.fillRoundRect(x + margin, y + margin, width - 2*margin, height - 2*margin, 6, 6);
+				
+				g.setColor(new Color(34, 139, 34));
+				g.fillRoundRect(x + margin + 1, y + margin + 1, width - 2*margin - 2, height - 2*margin - 2, 4, 4);
+				
+				g.setColor(Color.WHITE);
+				int eyeSize = 3;
+				int eyeOffset = 2;
+				
+				switch(dir) {
+				case L:
+					g.fillOval(x + eyeOffset, y + 3, eyeSize, eyeSize);
+					g.fillOval(x + eyeOffset, y + height - 3 - eyeSize, eyeSize, eyeSize);
+					break;
+				case R:
+					g.fillOval(x + width - eyeOffset - eyeSize, y + 3, eyeSize, eyeSize);
+					g.fillOval(x + width - eyeOffset - eyeSize, y + height - 3 - eyeSize, eyeSize, eyeSize);
+					break;
+				case U:
+					g.fillOval(x + 3, y + eyeOffset, eyeSize, eyeSize);
+					g.fillOval(x + width - 3 - eyeSize, y + eyeOffset, eyeSize, eyeSize);
+					break;
+				case D:
+					g.fillOval(x + 3, y + height - eyeOffset - eyeSize, eyeSize, eyeSize);
+					g.fillOval(x + width - 3 - eyeSize, y + height - eyeOffset - eyeSize, eyeSize, eyeSize);
+					break;
+				}
+				
+				g.setColor(Color.BLACK);
+				int pupilSize = 2;
+				switch(dir) {
+				case L:
+					g.fillOval(x + eyeOffset, y + 3 + 1, pupilSize, pupilSize);
+					g.fillOval(x + eyeOffset, y + height - 3 - eyeSize + 1, pupilSize, pupilSize);
+					break;
+				case R:
+					g.fillOval(x + width - eyeOffset - eyeSize + 1, y + 3 + 1, pupilSize, pupilSize);
+					g.fillOval(x + width - eyeOffset - eyeSize + 1, y + height - 3 - eyeSize + 1, pupilSize, pupilSize);
+					break;
+				case U:
+					g.fillOval(x + 3 + 1, y + eyeOffset, pupilSize, pupilSize);
+					g.fillOval(x + width - 3 - eyeSize + 1, y + eyeOffset, pupilSize, pupilSize);
+					break;
+				case D:
+					g.fillOval(x + 3 + 1, y + height - eyeOffset - eyeSize, pupilSize, pupilSize);
+					g.fillOval(x + width - 3 - eyeSize + 1, y + height - eyeOffset - eyeSize, pupilSize, pupilSize);
+					break;
+				}
+				
+			} else {
+				float ratio = (float) index / totalSize;
+				int green = (int) (180 - ratio * 80);
+				int blue = (int) (80 + ratio * 40);
+				
+				g.setColor(new Color(0, green, blue));
+				g.fillRoundRect(x + margin, y + margin, width - 2*margin, height - 2*margin, 5, 5);
+				
+				g.setColor(new Color(50, green + 50, blue + 30));
+				g.fillRoundRect(x + margin + 1, y + margin + 1, width - 2*margin - 2, height - 2*margin - 2, 3, 3);
+				
+				if (index % 2 == 0 && index < totalSize - 1) {
+					g.setColor(new Color(0, green - 30, blue - 20));
+					int markSize = 2;
+					g.fillOval(x + width/2 - markSize/2, y + height/2 - markSize/2, markSize, markSize);
+				}
+			}
+			
 			g.setColor(c);		
 		}
 	}
